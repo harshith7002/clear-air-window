@@ -1,3 +1,5 @@
+import { MotionConfig, motion } from "framer-motion";
+import { Wind } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchPlan, PRESETS, t, type GroundInput, type Plan } from "./lib";
 import GroundEditor from "./components/GroundEditor";
@@ -34,8 +36,13 @@ export default function App() {
   const onPreset = (k: "delhi" | "srm") => { const r = toRows(k); setRows(r); run(r); };
 
   return (
-    <main className="mx-auto max-w-[760px] px-4 pb-12 pt-5 text-[15px] leading-normal text-ink">
-      <h1 className="mb-1 text-2xl font-bold">Clear Air Window</h1>
+    <MotionConfig reducedMotion="user">
+    <div className="bg-anim" aria-hidden="true" />
+    <main className="mx-auto max-w-[760px] px-4 pb-12 pt-6 text-[15px] leading-normal text-ink">
+      <h1 className="mb-1.5 flex items-center gap-2 text-[26px] font-extrabold tracking-tight">
+        <span className="grid size-9 place-items-center rounded-xl bg-accent/15 text-accent"><Wind size={20} /></span>
+        <span className="bg-gradient-to-r from-white to-[#b9c6da] bg-clip-text text-transparent">Clear Air Window</span>
+      </h1>
       <p className="mb-5 text-muted">
         Smog-aware practice planner for campus cricket captains. Finds the cleanest 2-hour slot (6 AM – 9 PM) in the next 24 hours for each ground.
       </p>
@@ -53,7 +60,9 @@ export default function App() {
         <>
           <PlanBanner plan={plan} />
           <p className="mb-3 text-[13px] text-muted">Fetched at {t(plan.fetched_at)} IST · Source: {plan.source}</p>
-          {plan.grounds.map((g, i) => <GroundCard key={`${g.name}-${i}`} g={g} />)}
+          <motion.div key={plan.fetched_at + plan.grounds.length} initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } } }}>
+            {plan.grounds.map((g, i) => <GroundCard key={`${g.name}-${i}`} g={g} />)}
+          </motion.div>
           <div className="mt-2.5"><WhatsAppButton plan={plan} label="Send to team on WhatsApp" /></div>
           <p className="mt-3 text-[13px] text-muted">
             US AQI ≤100 Go · ≤150 Light drills only · &gt;150 Move indoors. Modelled forecast, not a station reading.
@@ -61,5 +70,6 @@ export default function App() {
         </>
       ) : null}
     </main>
+    </MotionConfig>
   );
 }

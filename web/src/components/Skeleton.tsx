@@ -1,5 +1,5 @@
 export default function Skeleton() {
-  const base = "mb-3 animate-pulse rounded-xl border border-line bg-card";
+  const base = "glass mb-3 animate-pulse rounded-2xl";
   return (
     <div aria-busy="true" aria-label="Loading forecast">
       <div className={`${base} h-16`} />
