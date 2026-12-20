@@ -8,6 +8,10 @@ Enter up to 5 grounds and it tells you, for each one, the cleanest 2-hour practi
 
 **API (Lambda Function URL, ap-south-1):** https://mbtqxz3uze6jkv6arncntzvd640ropfp.lambda-url.ap-south-1.on.aws/
 
+## Stack
+
+React, TypeScript, Vite, Tailwind CSS, AWS Amplify Hosting, AWS Lambda (Python 3.12).
+
 ## Features
 
 - Up to 5 grounds (name, lat, lon), presets for Delhi and SRM Kattankulathur, "Add my location"
@@ -21,14 +25,14 @@ Enter up to 5 grounds and it tells you, for each one, the cleanest 2-hour practi
 ## Architecture
 
 ```
-Browser ──> AWS Amplify Hosting (index.html)
+Browser ──> AWS Amplify Hosting (React build from web/dist)
    │
    └──fetch──> AWS Lambda Function URL (lambda_function.py, Python 3.12)
                    │
                    └──> Open-Meteo Air Quality API (hourly us_aqi, pm2_5)
 ```
 
-The frontend is a single static page. The Lambda fetches each ground's forecast in parallel, picks the windows, and returns JSON. No database, no API keys.
+The frontend is a React + TypeScript app built with Vite (`web/`); the original single-file version is kept in `legacy/index.html`. The Lambda fetches each ground's forecast in parallel, picks the windows, and returns JSON. No database, no API keys.
 
 ## API
 
@@ -64,10 +68,15 @@ aws lambda add-permission --function-name clear-air-window --statement-id invoke
   --action lambda:InvokeFunction --principal "*" --region ap-south-1
 ```
 
-### Frontend (AWS Amplify Hosting)
+### Frontend (React, in `web/`)
 
-1. Set `API_URL` in `index.html` to your Function URL.
-2. Zip `index.html` and deploy it with Amplify manual deployment (`aws amplify create-app`, `create-branch`, `create-deployment`, upload, `start-deployment`).
+```bash
+cd web && npm i && npm run dev
+```
+
+Copy `web/.env.example` to `web/.env` and set `VITE_API_URL` to your Function URL.
+
+To deploy: `npm run build`, zip the contents of `web/dist`, and upload it with Amplify manual deployment (`aws amplify create-deployment`, upload the zip to the returned URL, `aws amplify start-deployment`).
 
 ### Run the backend locally
 
