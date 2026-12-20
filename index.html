@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clear Air Window</title>
+<meta name="description" content="Smog-aware practice planner for campus cricket captains: finds the cleanest 2-hour window and ground from the hourly AQI forecast.">
+<meta property="og:title" content="Clear Air Window — smog-aware cricket practice planner">
+<meta property="og:description" content="Find the cleanest 2-hour practice window across your grounds from the hourly AQI forecast, and send the plan to your team.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏏</text></svg>">
 <style>
   :root { --bg:#0e1116; --card:#171b22; --line:#262c36; --text:#e6e9ef; --muted:#8b94a3;
           --go:#3ecf8e; --mid:#f2b84b; --bad:#ef5b5b; --accent:#5aa9ff; }
@@ -37,6 +42,17 @@
   .strip .b.win { outline:1.5px solid #fff; outline-offset:0; }
   .strip .l { font-size:10px; color:var(--muted); height:13px; line-height:13px; white-space:nowrap; overflow:visible; width:0; display:flex; justify-content:flex-start; }
   .meta { color:var(--muted); font-size:13px; }
+  .how { color:var(--muted); font-size:13px; margin:-12px 0 20px; }
+  .hero { border-radius:12px; padding:14px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; border:1px solid; }
+  .hero .msg { font-size:18px; font-weight:700; line-height:1.3; flex:1 1 260px; }
+  .hero .sub2 { display:block; font-size:13px; font-weight:400; color:var(--text); opacity:.8; margin-top:4px; }
+  .hero.go { background:rgba(62,207,142,.12); border-color:rgba(62,207,142,.4); }
+  .hero.mid { background:rgba(242,184,75,.12); border-color:rgba(242,184,75,.4); }
+  .hero.bad { background:rgba(239,91,91,.12); border-color:rgba(239,91,91,.4); }
+  .hero.go .msg { color:var(--go); } .hero.mid .msg { color:var(--mid); } .hero.bad .msg { color:var(--bad); }
+  .skel { height:150px; animation:pulse 1.2s ease-in-out infinite; }
+  .skel.s1 { height:64px; }
+  @keyframes pulse { 0%,100% { opacity:.45; } 50% { opacity:.9; } }
   .err { color:var(--bad); }
   @media (max-width:520px) { .row { grid-template-columns:1fr 70px 70px 28px; } .grid { grid-template-columns:1fr; } }
 </style>
@@ -45,6 +61,7 @@
 <main>
   <h1>Clear Air Window</h1>
   <p class="sub">Smog-aware practice planner for campus cricket captains. Finds the cleanest 2-hour slot (6 AM – 9 PM) in the next 24 hours for each ground.</p>
+  <p class="how">How it works: scores every 2-hour daylight window from the hourly AQI forecast and picks the cleanest ground.</p>
 
   <div class="card">
     <div id="rows"></div>
@@ -77,7 +94,7 @@ function addRow(n="", la="", lo="") {
   d.querySelector(".x").onclick = () => d.remove();
   rows.appendChild(d);
 }
-function preset(k) { rows.innerHTML = ""; PRESETS[k].forEach(p => addRow(...p)); }
+function preset(k) { rows.innerHTML = ""; PRESETS[k].forEach(p => addRow(...p)); plan(); }
 function addMine() {
   if (!navigator.geolocation) return alert("Geolocation not available");
   navigator.geolocation.getCurrentPosition(
@@ -94,7 +111,7 @@ async function plan() {
     parseFloat(r.querySelector(".la").value), parseFloat(r.querySelector(".lo").value)])
     .filter(g => isFinite(g[1]) && isFinite(g[2]));
   if (!gs.length) { out.innerHTML = `<p class="err">Add at least one ground with lat/lon.</p>`; return; }
-  out.innerHTML = `<p class="meta">Fetching forecast…</p>`;
+  out.innerHTML = `<div class="card skel s1"></div>` + `<div class="card skel"></div>`.repeat(3);
   try {
     const q = encodeURIComponent(gs.map(g => g.join(",")).join(";"));
     const r = await fetch(`${API_URL}?g=${q}`);
@@ -114,8 +131,18 @@ function strip(hs) {
   }).join("")}</div>`;
 }
 
+function hero(j) {
+  const best = j.grounds.find(g => g.best_overall);
+  if (!best || !best.best_window) return "";
+  const b = best.best_window, when = `${t(b.start)}–${hm(b.end)}`;
+  const btn = `<button class="wa" onclick="share()">Send to team</button>`;
+  if (b.verdict === "Move indoors")
+    return `<div class="hero bad"><div class="msg">🔴 No safe outdoor window in the next 24h — move practice indoors<span class="sub2">Least-bad option: ${esc(best.name)} · ${when} · AQI ~${b.avg_aqi}</span></div>${btn}</div>`;
+  return `<div class="hero ${cls(b.verdict)}"><div class="msg">🏏 Best plan: ${esc(best.name)} · ${when} · AQI ~${b.avg_aqi} · ${b.verdict}</div>${btn}</div>`;
+}
+
 function render(j) {
-  let h = `<p class="meta">Fetched at ${t(j.fetched_at)} IST · Source: ${esc(j.source)}</p>`;
+  let h = hero(j) + `<p class="meta">Fetched at ${t(j.fetched_at)} IST · Source: ${esc(j.source)}</p>`;
   for (const g of j.grounds) {
     if (g.error) { h += `<div class="card res"><h2>${esc(g.name)}</h2><p class="err">${esc(g.error)}</p></div>`; continue; }
     const b = g.best_window, w = g.worst_hour, c = g.current;
