@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clear Air Window</title>
+<style>
+  :root { --bg:#0e1116; --card:#171b22; --line:#262c36; --text:#e6e9ef; --muted:#8b94a3;
+          --go:#3ecf8e; --mid:#f2b84b; --bad:#ef5b5b; --accent:#5aa9ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .row { display:grid; grid-template-columns:1fr 90px 90px 32px; gap:6px; margin-bottom:6px; }
+  input { width:100%; background:#0e1116; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:8px; font:inherit; min-width:0; }
+  button { background:#232a35; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); color:#06121f; border:none; font-weight:600; }
+  button.wa { background:#25d366; color:#06200f; border:none; font-weight:600; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .x { padding:0; color:var(--muted); }
+  .res h2 { font-size:17px; margin:0 0 6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:99px; font-weight:600; }
+  .go { background:rgba(62,207,142,.15); color:var(--go); }
+  .mid { background:rgba(242,184,75,.15); color:var(--mid); }
+  .bad { background:rgba(239,91,91,.15); color:var(--bad); }
+  .star { background:rgba(90,169,255,.15); color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .grid div { background:#0e1116; border-radius:8px; padding:8px; }
+  .grid b { display:block; font-size:18px; }
+  .grid span { color:var(--muted); font-size:12px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .err { color:var(--bad); }
+  @media (max-width:520px) { .row { grid-template-columns:1fr 70px 70px 28px; } .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Clear Air Window</h1>
+  <p class="sub">Smog-aware practice planner for campus cricket captains. Finds the cleanest 2-hour slot (6 AM – 9 PM) in the next 24 hours for each ground.</p>
+
+  <div class="card">
+    <div id="rows"></div>
+    <div class="btns">
+      <button onclick="addRow()">+ Ground</button>
+      <button onclick="addMine()">Add my location</button>
+      <button onclick="preset('delhi')">Delhi preset</button>
+      <button onclick="preset('srm')">SRM KTR preset</button>
+      <button class="primary" onclick="plan()">Find clear window</button>
+    </div>
+  </div>
+
+  <div id="out"></div>
+</main>
+<script>
+const API_URL = "REPLACE_WITH_FUNCTION_URL";
+const MAX = 5;
+const PRESETS = {
+  delhi: [["Arun Jaitley Stadium",28.6379,77.2432],["JNU Ground",28.5402,77.1662],["DU North Campus",28.6889,77.2094]],
+  srm: [["SRM KTR Main Ground",12.8230,80.0444],["SRM Tech Park side",12.8249,80.0450]]
+};
+const rows = document.getElementById("rows"), out = document.getElementById("out");
+let last = null;
+
+function addRow(n="", la="", lo="") {
+  if (rows.children.length >= MAX) return alert("Up to 5 grounds");
+  const d = document.createElement("div"); d.className = "row";
+  d.innerHTML = `<input placeholder="Ground name" class="n"><input placeholder="Lat" class="la" inputmode="decimal"><input placeholder="Lon" class="lo" inputmode="decimal"><button class="x" title="Remove">✕</button>`;
+  d.querySelector(".n").value = n; d.querySelector(".la").value = la; d.querySelector(".lo").value = lo;
+  d.querySelector(".x").onclick = () => d.remove();
+  rows.appendChild(d);
+}
+function preset(k) { rows.innerHTML = ""; PRESETS[k].forEach(p => addRow(...p)); }
+function addMine() {
+  if (!navigator.geolocation) return alert("Geolocation not available");
+  navigator.geolocation.getCurrentPosition(
+    p => addRow("My location", p.coords.latitude.toFixed(4), p.coords.longitude.toFixed(4)),
+    e => alert("Could not get location: " + e.message), { timeout: 10000 });
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const t = iso => new Date(iso).toLocaleString("en-IN", {timeZone:"Asia/Kolkata", weekday:"short", hour:"numeric", minute:"2-digit"});
+const hm = iso => new Date(iso).toLocaleTimeString("en-IN", {timeZone:"Asia/Kolkata", hour:"numeric", minute:"2-digit"});
+const cls = v => v === "Go" ? "go" : v === "Light drills only" ? "mid" : "bad";
+
+async function plan() {
+  const gs = [...rows.children].map(r => [r.querySelector(".n").value.replace(/[,;]/g," ").trim() || "Ground",
+    parseFloat(r.querySelector(".la").value), parseFloat(r.querySelector(".lo").value)])
+    .filter(g => isFinite(g[1]) && isFinite(g[2]));
+  if (!gs.length) { out.innerHTML = `<p class="err">Add at least one ground with lat/lon.</p>`; return; }
+  out.innerHTML = `<p class="meta">Fetching forecast…</p>`;
+  try {
+    const q = encodeURIComponent(gs.map(g => g.join(",")).join(";"));
+    const r = await fetch(`${API_URL}?g=${q}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    last = j; render(j);
+  } catch (e) { out.innerHTML = `<p class="err">Failed: ${esc(e.message)}</p>`; }
+}
+
+function render(j) {
+  let h = `<p class="meta">Fetched at ${t(j.fetched_at)} IST · Source: ${esc(j.source)}</p>`;
+  for (const g of j.grounds) {
+    if (g.error) { h += `<div class="card res"><h2>${esc(g.name)}</h2><p class="err">${esc(g.error)}</p></div>`; continue; }
+    const b = g.best_window, w = g.worst_hour, c = g.current;
+    h += `<div class="card res"><h2>${esc(g.name)}
+      ${b ? `<span class="badge ${cls(b.verdict)}">${b.verdict}</span>` : ""}
+      ${g.best_overall ? `<span class="badge star">★ Best ground</span>` : ""}</h2>
+      <div class="grid">
+        <div><span>Cleanest 2h window</span><b>${b ? `${t(b.start)}–${hm(b.end)}` : "—"}</b><span>${b ? `avg AQI ${b.avg_aqi} · PM2.5 ${b.avg_pm2_5}` : "no daytime slot"}</span></div>
+        <div><span>Worst hour (avoid)</span><b>${w ? t(w.time) : "—"}</b><span>${w ? `AQI ${w.aqi}` : ""}</span></div>
+        <div><span>Now</span><b>${c ? `AQI ${c.aqi}` : "—"}</b><span>${c ? c.verdict : ""}</span></div>
+      </div></div>`;
+  }
+  h += `<div class="btns"><button class="wa" onclick="share()">Send to team on WhatsApp</button></div>
+        <p class="meta">US AQI ≤100 Go · ≤150 Light drills only · &gt;150 Move indoors. Modelled forecast, not a station reading.</p>`;
+  out.innerHTML = h;
+}
+
+function share() {
+  if (!last) return;
+  const best = last.grounds.find(g => g.best_overall);
+  let m = "🏏 Practice plan (Clear Air Window)\n";
+  if (best && best.best_window) {
+    const b = best.best_window;
+    m += `Best: ${best.name}, ${t(b.start)}–${hm(b.end)} (AQI ~${b.avg_aqi}) → ${b.verdict}\n`;
+  }
+  for (const g of last.grounds) if (g.worst_hour && g.best_window)
+    m += `• ${g.name}: best ${t(g.best_window.start)} (AQI ${g.best_window.avg_aqi}), avoid ${t(g.worst_hour.time)} (AQI ${g.worst_hour.aqi})\n`;
+  m += `Forecast fetched ${t(last.fetched_at)} IST (Open-Meteo model).`;
+  window.open("https://wa.me/?text=" + encodeURIComponent(m), "_blank");
+}
+
+preset("delhi");
+</script>
+</body>
+</html>
