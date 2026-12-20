@@ -4,7 +4,9 @@ Smog-aware practice planner for campus cricket captains in winter. Built for WeM
 
 Enter up to 5 grounds and it tells you, for each one, the cleanest 2-hour practice window between 6 AM and 9 PM in the next 24 hours, the worst hour to avoid, and the current AQI. One tap sends the plan to your team on WhatsApp.
 
-**Live app:** _deployment in progress_
+**Live app:** https://main.dmydlipp0fl3.amplifyapp.com
+
+**API (Lambda Function URL, ap-south-1):** https://mbtqxz3uze6jkv6arncntzvd640ropfp.lambda-url.ap-south-1.on.aws/
 
 ## Features
 
