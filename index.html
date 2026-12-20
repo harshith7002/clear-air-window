@@ -30,6 +30,12 @@
   .grid div { background:#0e1116; border-radius:8px; padding:8px; }
   .grid b { display:block; font-size:18px; }
   .grid span { color:var(--muted); font-size:12px; }
+  .strip { display:flex; gap:2px; align-items:flex-end; margin:4px 0 10px; }
+  .strip .c { flex:1 1 0; max-width:10px; min-width:0; display:flex; flex-direction:column; align-items:center; }
+  .strip .bw { height:44px; width:100%; display:flex; align-items:flex-end; }
+  .strip .b { width:100%; border-radius:2px; box-sizing:border-box; }
+  .strip .b.win { outline:1.5px solid #fff; outline-offset:0; }
+  .strip .l { font-size:10px; color:var(--muted); height:13px; line-height:13px; white-space:nowrap; overflow:visible; width:0; display:flex; justify-content:flex-start; }
   .meta { color:var(--muted); font-size:13px; }
   .err { color:var(--bad); }
   @media (max-width:520px) { .row { grid-template-columns:1fr 70px 70px 28px; } .grid { grid-template-columns:1fr; } }
@@ -98,6 +104,16 @@ async function plan() {
   } catch (e) { out.innerHTML = `<p class="err">Failed: ${esc(e.message)}</p>`; }
 }
 
+function strip(hs) {
+  if (!hs || !hs.length) return "";
+  const col = a => a == null ? "#4a505c" : a <= 100 ? "var(--go)" : a <= 150 ? "var(--mid)" : "var(--bad)";
+  return `<div class="strip">${hs.map((h, i) => {
+    const ht = h.aqi == null ? 4 : Math.max(4, Math.round(Math.min(h.aqi, 300) / 300 * 44));
+    const tip = `${h.hour} · AQI ${h.aqi == null ? "n/a" : h.aqi}`;
+    return `<div class="c" title="${esc(tip)}"><div class="bw"><div class="b${h.in_window ? " win" : ""}" style="height:${ht}px;background:${col(h.aqi)}"></div></div><div class="l">${i % 6 === 0 ? esc(h.hour) : ""}</div></div>`;
+  }).join("")}</div>`;
+}
+
 function render(j) {
   let h = `<p class="meta">Fetched at ${t(j.fetched_at)} IST · Source: ${esc(j.source)}</p>`;
   for (const g of j.grounds) {
@@ -106,6 +122,7 @@ function render(j) {
     h += `<div class="card res"><h2>${esc(g.name)}
       ${b ? `<span class="badge ${cls(b.verdict)}">${b.verdict}</span>` : ""}
       ${g.best_overall ? `<span class="badge star">★ Best ground</span>` : ""}</h2>
+      ${strip(g.hourly)}
       <div class="grid">
         <div><span>Cleanest 2h window</span><b>${b ? `${t(b.start)}–${hm(b.end)}` : "—"}</b><span>${b ? `avg AQI ${b.avg_aqi} · PM2.5 ${b.avg_pm2_5}` : "no daytime slot"}</span></div>
         <div><span>Worst hour (avoid)</span><b>${w ? t(w.time) : "—"}</b><span>${w ? `AQI ${w.aqi}` : ""}</span></div>

@@ -73,6 +73,22 @@ def analyse(name, lat, lon, now):
         best["verdict"] = verdict(best["avg_aqi"])
 
     worst = max(day, key=lambda h: h[1]) if day else None
+
+    win = set()
+    if best:
+        bs = datetime.fromisoformat(best["start"])
+        win = {bs + timedelta(hours=i) for i in range(WINDOW)}
+    all_by_time = {h[0]: h for h in hours}
+    hourly = []
+    for i in range(24):
+        ts = cur_hour + timedelta(hours=i)
+        h = all_by_time.get(ts)
+        hourly.append({
+            "hour": ts.strftime("%I %p").lstrip("0"),
+            "aqi": h[1] if h else None,
+            "in_window": ts in win,
+        })
+
     return {
         "name": name,
         "lat": lat,
@@ -89,6 +105,7 @@ def analyse(name, lat, lon, now):
             "aqi": worst[1],
             "pm2_5": worst[2],
         } if worst else None,
+        "hourly": hourly,
     }
 
 
